@@ -14,15 +14,24 @@ def result(slug, week='2026-12-20'):
                    'entities': [{'id': n, 'slug': 'x-' + n, 'name': n, 'rank': j + 1} for j, n in enumerate(mine)]})
     return {'question': {'id': slug, 'slug': slug, 'text': TEXT[i], 'status': 'active', 'categories': []}, 'week_start': week, 'models': [{'model_id': f'm{n}', 'name': f'시험 모델 {n}'} for n in range(3)], 'responses': rs, 'entities': []}
 
+def run(week, total=900, status='completed', scope='national'):
+    return {'week_start': week, 'status': status, 'scope': scope, 'questions_total': total}
+
 class Server:
-    def __init__(self, codes=(), quota=False):
+    """/runs 와 /questions/<slug>/results 를 흉내 낸다.
+    codes: 앞에서부터 차례로 돌려줄 실패 코드. weeks: 측정이 끝난 주. missing: 그 주에 재지 않은 질문. runs: /runs 응답을 통째로 줄 때."""
+    def __init__(self, codes=(), quota=False, weeks=('2026-12-20',), missing=(), runs=None):
         codes, log = list(codes), []; self.log = log
+        runs = [run(w) for w in weeks] if runs is None else runs
         class H(http.server.BaseHTTPRequestHandler):
             def do_GET(s):
-                q = urllib.parse.parse_qs(urllib.parse.urlparse(s.path).query); log.append((q, s.headers['Authorization']))
+                u = urllib.parse.urlparse(s.path); q = urllib.parse.parse_qs(u.query); part = u.path.strip('/').split('/'); log.append((u.path, q, s.headers['Authorization']))
                 code = codes.pop(0) if codes else 200
-                body = {'results': [result(x) for x in q['slugs'][0].split(',')], 'missing': []} if code == 200 else {'code': 'QUOTA_EXCEEDED' if quota else 'X'}
-                s.send_response(code); s.send_header('Retry-After', '1'); s.end_headers(); s.wfile.write(json.dumps(body).encode())
+                if code != 200: body = {'code': 'QUOTA_EXCEEDED' if quota else 'X'}
+                elif part == ['runs']: body = {'runs': runs}
+                elif len(part) == 3 and part[0] == 'questions' and part[2] == 'results' and part[1] in QUESTIONS and part[1] not in missing: body = result(part[1], q['week'][0])
+                else: code, body = 404, {'code': 'NOT_FOUND'}
+                s.send_response(code); s.send_header('Retry-After', '1'); s.send_header('Content-Type', 'application/json'); s.end_headers(); s.wfile.write(json.dumps(body).encode())
             def log_message(s, *a): pass
         self.s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=self.s.serve_forever, daemon=True).start(); self.base = f'http://127.0.0.1:{self.s.server_port}'
     def __enter__(self): return self

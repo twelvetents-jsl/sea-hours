@@ -2,7 +2,7 @@ name: 바다
 on:
   workflow_dispatch:
   push: { branches: [main] }
-  schedule: [{ cron: '20 1 * * 1,3' }]   # 월·수 오전 10시 20분(한국). 일요일은 API 한도가 작아 피한다
+  schedule: [{ cron: '20 1 * * *' }]   # 날마다 오전 10시 20분(한국). 새 주가 없으면 /runs 한 번만 부른다
 permissions: { contents: write, pages: write, id-token: write }
 concurrency: { group: sea }
 jobs:
@@ -18,15 +18,14 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m unittest tests.test_bada && node --test tests/tide.test.mjs
       - name: 새 주 받기 (이미 받은 주면 그대로)
-        if: github.event_name != 'push'
-        continue-on-error: true   # 받지 못해도 지난주 자료로 계속 연다
+        continue-on-error: true   # 받지 못해도 지난주 자료로 계속 열고, 못 받은 사유를 화면 아래에 적는다
         env: { GENRANK_API_KEY: '${{ secrets.GENRANK_API_KEY }}' }
         run: python fetch.py
       - name: 받은 주 남기기
         run: |
           git config user.name sea-bot && git config user.email sea-bot@users.noreply.github.com
           git add data/weeks 2>/dev/null || true
-          git diff --cached --quiet || (git commit -m "새 주 자료" && git push)
+          git diff --cached --quiet || (git commit -m "새 주 자료" && git push) || echo "남기지 못했습니다. 화면은 이번에 받은 자료로 엽니다"
       - id: conf
         uses: actions/configure-pages@v5
       - run: python build.py

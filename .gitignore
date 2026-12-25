@@ -2,4 +2,5 @@ dist
 .try
 __pycache__
 START_HERE.txt
+data/status.json
 .env

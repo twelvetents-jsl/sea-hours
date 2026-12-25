@@ -1,18 +1,16 @@
 import { level } from './tide.js';
-import { look, windows, best, clock, nice, plus, dayOf, startOf, ics, FLAT } from './window.js';
+import { look, windows, best, clock, nice, plus, dayOf, startOf, ics, FLAT, firstGood, row, words, josa, tall, brief, saturday } from './window.js';
 
 const $ = (id) => document.getElementById(id), D = JSON.parse($('d').textContent), NS = 'http://www.w3.org/2000/svg';
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), H = 3600e3;
 const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem('bada.' + k)); v === null ? localStorage.removeItem('bada.' + k) : localStorage.setItem('bada.' + k, JSON.stringify(v)); } catch { return null; } };
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const batchim = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
-const josa = (w, a, b) => w + (batchim(w) ? a : b);
-const tall = (cm) => (cm < 100 ? `${Math.round(cm)}cm` : `${(cm / 100).toFixed(1)}m`);
 
 /* 고른 것은 주소에 남긴다. 보낸 사람과 받은 사람이 같은 화면을 본다. */
 const today = dayOf(Date.now()), end = plus(today, 60), url = new URLSearchParams(location.search);
 const okDay = (v) => /^\d{4}-\d\d-\d\d$/.test(v || '') && v >= today && v <= end;
-const st = { id: D.beaches.some((b) => b.id === url.get('b')) ? url.get('b') : D.cur, day: okDay(url.get('d')) ? url.get('d') : plus(today, 1), mode: url.get('m') === 'out' ? 'out' : 'in', t: 720 };
+const has = (id) => D.beaches.some((b) => b.id === id), last = D.home && !url.get('b') ? store('last') : null;   // 첫 화면은 지난번에 보던 해변부터 연다
+const st = { id: has(url.get('b')) ? url.get('b') : has(last) ? last : D.cur, day: okDay(url.get('d')) ? url.get('d') : plus(today, 1), mode: url.get('m') === 'out' ? 'out' : 'in', t: 720 };
 const go = store('go') || { h: 2, m: 0 };
 let d, w;
 const me = () => D.beaches.find((b) => b.id === st.id);
@@ -76,22 +74,19 @@ function glide(to) {
 
 function draw(first) {
   const b = me(); d = look(b, st.day); w = best(d, st.mode);
-  const what = st.mode === 'in' ? '물이 들어와 있습니다' : '모래밭이 드러납니다', other = st.mode === 'in' ? '물 빠진 모래밭' : '물 들어온 바다';
+  const other = st.mode === 'in' ? '물 빠진 모래밭' : '물 들어온 바다', [when, why] = words(b, d, w, st.mode);
+  $('when').innerHTML = when; $('why').textContent = why;
   if (!w) {
     let n = 1; while (n < 9 && !best(look(b, plus(st.day, n)), st.mode)) n++;
-    $('when').innerHTML = st.mode === 'in' ? '이날은 어두울 때만 물이 찹니다' : '이날은 어두울 때만 물이 빠집니다';
     $('why').innerHTML = `${n < 9 ? `<button type="button" class="t" data-day="${plus(st.day, n)}">${nice(plus(st.day, n))}로 바꾸기</button>` : ''}<button type="button" class="t" data-mode>${josa(other, '으로', '로')} 보기</button>`;
-  } else if (w.flat) {
-    $('when').innerHTML = '해 떠 있는 동안 <b>아무 때나</b> 갑니다'; $('why').textContent = `이날 ${josa(b.name, '은', '는')} 물 높이가 ${Math.round(d.range)}cm만 달라집니다. 물때보다 날씨를 보세요.`;
-  } else {
-    $('when').innerHTML = `<b>${clock(w.a)}</b>부터 <b>${clock(w.b)}</b>까지 ${what}`;
-    $('why').textContent = `${st.mode === 'in' ? '가장 높은 때' : '가장 낮은 때'}는 ${clock(Math.round(w.peak / 6e5) * 6e5)}. 물은 하루 ${tall(d.range)} 오르내립니다${d.range > 170 ? `, 어른 키의 ${(d.range / 170).toFixed(1)}배` : ''}.`;
   }
   const long = !w || w.flat ? null : days().map((x) => [x, best(look(b, x), st.mode)]).filter(([, q]) => q).sort((p, q) => (q[1].b - q[1].a) - (p[1].b - p[1].a))[0];
   if (long && long[1].b - long[1].a >= w.b - w.a + H / 2) $('why').insertAdjacentHTML('beforeend', ` <button type="button" class="t" data-day="${long[0]}">${nice(long[0]).replace(/^\d+월 /, '')}에는 ${span(long[1].b - long[1].a)} 동안</button>`);
   $('h1').innerHTML = `${D.home ? 'AI가 권한 바다' : D.empty ? '바다' : esc(b.name)}에 <br>${st.mode === 'in' ? '물이 들어와 있는 시간' : '모래밭이 드러나는 시간'}`;
   $('go').hidden = !w; leave(); week(); frame();
   $('wh').textContent = `${b.name} 일주일 물때`;
+  if ($('way')) { $('way').href = `https://map.kakao.com/link/search/${encodeURIComponent(b.name)}`; $('way').textContent = `카카오맵에서 ${b.name} 찾기`; }
+  if (D.home) store('last', b.id);
   if (D.told) { $('wt').textContent = b.name; $('told').innerHTML = D.told[b.id]; $('wp').innerHTML = `사리에는 물 높이가 ${tall(2 * (b.tide.M2[0] + b.tide.S2[0]))}까지 달라집니다. 가장 가까운 기준항은 ${esc(b.tide.name)}, ${b.km}km 떨어져 있습니다. <a href="${D.up}sea/${b.id}/">이 해변 주소</a>`; }
   if (!first) history.replaceState(null, '', `?${new URLSearchParams({ ...(D.home || D.empty ? { b: st.id } : {}), d: st.day, ...(st.mode === 'out' ? { m: 'out' } : {}) })}`);
   const aim = w ? ((w.flat ? (w.a + w.b) / 2 : (w.a + w.b) / 2) - d.from) / 6e4 : 720;
@@ -105,12 +100,7 @@ function leave() {
   if (!w) return; const at = goAt();
   $('leave').innerHTML = `${dayOf(at) < st.day ? `<b>전날 ${clock(at)}</b>` : `<b>${clock(at)}</b>`}에 나서면 ${w.flat ? `${clock(be())}에` : st.mode === 'in' ? '물이 차 있을 때' : '모래밭이 드러날 때'} 닿습니다.`;
 }
-function week() {
-  $('week').innerHTML = days().map((x) => {
-    const k = look(me(), x), ws = windows(k, st.mode), p = (ms) => ((ms - k.from) / 864e5 * 100).toFixed(1), m = ws.slice().sort((a, b) => (b.b - b.a) - (a.b - a.a))[0];
-    return `<li><button type="button" data-day="${x}"${x === st.day ? ' aria-current="date"' : ''}><span class="dn">${nice(x).replace('요일', '').replace(/^\d+월 /, '')}</span><span class="band"><i class="sun" style="left:${p(k.sun.rise)}%;width:${p(k.from + k.sun.set - k.sun.rise)}%"></i>${ws.map((q) => `<i class="on" style="left:${p(q.a)}%;width:${p(k.from + q.b - q.a)}%"></i>`).join('')}</span><span class="tm">${m ? (m.flat ? '아무 때나' : `${clock(m.a)}~${clock(m.b, clock(m.a).split(' ')[0] === clock(m.b).split(' ')[0])}`) : '밤에만'}</span></button></li>`;
-  }).join('');
-}
+function week() { $('week').innerHTML = days().map((x) => row(me(), x, st.mode, st.day)).join(''); }
 
 /* 정해 둔 날: 다시 왔을 때 첫 줄 */
 function kept() {
@@ -137,8 +127,12 @@ $('keep').onclick = () => { store('keep', { id: st.id, name: me().name, day: st.
 $('ics').onclick = () => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([ics({ name: me().name, mode: st.mode, day: st.day, w, go: goAt(), url: link() }, new Date().toISOString().replace(/[-:]|\.\d+/g, ''))], { type: 'text/calendar' })); a.download = `${me().name} ${st.day}.ics`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); $('say').textContent = '달력 파일을 받았습니다. 나서기 30분 전에 알림이 울립니다.'; };
 $('copy').onclick = async () => { const t = `${nice(st.day)} ${me().name}. ${w.flat ? '물때 상관없이 갈 수 있대' : `${clock(w.a)}부터 ${clock(w.b)}까지 ${st.mode === 'in' ? '물 들어와 있대' : '물 빠져 있대'}`}. ${clock(goAt())}에 나서자. ${link()}`; try { await navigator.clipboard.writeText(t); $('say').textContent = '복사했습니다. 붙여 넣으면 됩니다.'; } catch { $('say').textContent = t; } };
 let rs; addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(frame, 120); });
-if (!url.get('d')) {           // 날짜를 안 고르고 왔으면, 내일부터 이레 가운데 두 시간 넘게 머물 수 있는 첫날을 보여 준다
-  const n = [1, 2, 3, 4, 5, 6, 7].find((k) => { const q = best(look(me(), plus(today, k)), st.mode); return q && q.b - q.a >= 2 * H; });
-  if (n) { st.day = plus(today, n); day.value = st.day; }
-}
+if (!url.get('d')) { st.day = firstGood(me(), today, st.mode); day.value = st.day; }   // 날짜를 안 고르고 왔으면, 내일부터 이레 가운데 두 시간 넘게 머물 수 있는 첫날
 kept(); draw(true);
+const sat = saturday(today);
+if ($('sat') && $('sat').dataset.day !== sat) {   // 만든 지 며칠 지난 화면이면 다가오는 토요일로 다시 셈한다
+  $('sath').textContent = `${nice(sat)}에 간다면`;
+  for (const li of $('satl').children) { const b = D.beaches.find((x) => x.id === li.dataset.id), a = li.querySelector('a'); if (!b) continue; li.querySelector('.tm').textContent = brief(windows(look(b, sat), 'in')); a.href = a.href.replace(/d=[\d-]+/, `d=${sat}`); }
+}
+$('slow')?.remove();
+document.documentElement.dataset.on = '1'; dispatchEvent(new Event('bada:on'));   // 그림이 떴다고 알린다. 첫 HTML 의 「연결이 느립니다」 안내가 이것을 기다린다

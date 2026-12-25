@@ -25,6 +25,27 @@ export function clock(ms, short) {
   const w = h < 5 ? '새벽' : h < 12 ? '오전' : h === 12 ? '낮' : h < 18 ? '오후' : h < 21 ? '저녁' : '밤';
   return `${short ? '' : w + ' '}${h % 12 || 12}시${n ? ` ${n}분` : ''}`;
 }
+const batchim = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 > 0; };
+export const josa = (w, a, b) => w + (batchim(w) ? a : b);
+export const tall = (cm) => (cm < 100 ? `${Math.round(cm)}cm` : `${(cm / 100).toFixed(1)}m`);
+// 그날의 답 두 줄(큰 글, 작은 글). 화면(app.js)과 빌드(pre.mjs)가 같은 글을 쓴다. w 는 best() 가 고른 때
+export function words(b, d, w, mode = 'in') {
+  if (!w) return [mode === 'in' ? '이날은 어두울 때만 물이 찹니다' : '이날은 어두울 때만 물이 빠집니다', ''];
+  if (w.flat) return ['해 떠 있는 동안 <b>아무 때나</b> 갑니다', `이날 ${josa(b.name, '은', '는')} 물 높이가 ${Math.round(d.range)}cm만 달라집니다. 물때보다 날씨를 보세요.`];
+  return [`<b>${clock(w.a)}</b>부터 <b>${clock(w.b)}</b>까지 ${mode === 'in' ? '물이 들어와 있습니다' : '모래밭이 드러납니다'}`,
+    `${mode === 'in' ? '가장 높은 때' : '가장 낮은 때'}는 ${clock(Math.round(w.peak / 6e5) * 6e5)}. 물은 하루 ${tall(d.range)} 오르내립니다${d.range > 170 ? `, 어른 키의 ${(d.range / 170).toFixed(1)}배` : ''}.`];
+}
+// 다가오는 토요일. 오늘이 토요일이면 오늘
+export const saturday = (today) => plus(today, (6 - new Date(today + 'T00:00Z').getUTCDay() + 7) % 7);
+// 날짜를 고르지 않고 왔을 때 보여 줄 날: 내일부터 이레 가운데 두 시간 넘게 머물 수 있는 첫날, 없으면 내일
+export const firstGood = (b, today, mode = 'in') => plus(today, [1, 2, 3, 4, 5, 6, 7].find((k) => { const q = best(look(b, plus(today, k)), mode); return q && q.b - q.a >= 2 * H; }) || 1);
+// 하루에 가장 오래 머물 수 있는 때를 짧게: 「오후 3시 20분~5시 30분」「아무 때나」「밤에만」
+export const brief = (ws) => { const m = ws.slice().sort((a, b) => (b.b - b.a) - (a.b - a.a))[0]; return m ? (m.flat ? '아무 때나' : `${clock(m.a)}~${clock(m.b, clock(m.a).split(' ')[0] === clock(m.b).split(' ')[0])}`) : '밤에만'; };
+// 일주일 물때의 한 줄. 화면(app.js)과 빌드(pre.mjs)가 같은 줄을 만든다.
+export function row(b, x, mode, cur) {
+  const k = look(b, x), ws = windows(k, mode), p = (ms) => ((ms - k.from) / 864e5 * 100).toFixed(1);
+  return `<li><button type="button" data-day="${x}"${x === cur ? ' aria-current="date"' : ''}><span class="dn">${nice(x).replace('요일', '').replace(/^\d+월 /, '')}</span><span class="band"><i class="sun" style="left:${p(k.sun.rise)}%;width:${p(k.from + k.sun.set - k.sun.rise)}%"></i>${ws.map((q) => `<i class="on" style="left:${p(q.a)}%;width:${p(k.from + q.b - q.a)}%"></i>`).join('')}</span><span class="tm">${brief(ws)}</span></button></li>`;
+}
 export const nice = (day) => { const d = new Date(day + 'T00:00Z'); return `${d.getUTCMonth() + 1}월 ${d.getUTCDate()}일 ${'일월화수목금토'[d.getUTCDay()]}요일`; };
 export const plus = (day, n) => dayOf(startOf(day) + n * 24 * H + H);
 export function ics({ name, mode, day, w, go, url }, stamp) {
