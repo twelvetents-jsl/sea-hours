@@ -1,0 +1,5 @@
+dist
+.try
+__pycache__
+START_HERE.txt
+.env
