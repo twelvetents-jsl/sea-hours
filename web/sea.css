@@ -24,10 +24,10 @@ select,input[type=date]{font:700 17px Morae,sans-serif;height:50px;width:100%;ba
 .mode{display:flex;margin-top:10px;border:2px solid var(--foam)}.mode label{flex:1;cursor:pointer}.mode input{position:absolute;opacity:0}.mode span{display:block;text-align:center;padding:9px 4px;font-weight:700}
 .mode input:checked+span{background:var(--foam);color:var(--deep)}.mode input:focus-visible+span{outline:3px solid var(--buoy)}
 .ans{margin-top:20px;min-height:104px}#when{font-size:21px;line-height:1.5}#when b{font:700 25px Pado,serif;color:#FFC7A6;white-space:nowrap}#why{opacity:.9;margin-top:4px}
-.go{border-top:1px solid #ffffff40;margin-top:16px;padding-top:14px}.go input{font:700 18px Morae,sans-serif;width:2.6em;height:40px;text-align:center;border:0;border-bottom:2px solid;background:none;color:inherit;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{display:none}
+.go{border-top:1px solid #ffffff40;margin-top:16px;padding-top:14px}.go input{font:700 18px Morae,sans-serif;width:2.6em;height:44px;text-align:center;border:0;border-bottom:2px solid;background:none;color:inherit;appearance:textfield;-moz-appearance:textfield}input::-webkit-inner-spin-button{display:none}
 #leave b{color:#FFC7A6;font-size:19px}
 .btns{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;margin-top:12px}
-button{font:700 16px Morae,sans-serif;color:inherit;background:none;border:0;padding:12px 0;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
+button{font:700 16px Morae,sans-serif;color:inherit;background:none;border:0;padding:12px 0;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:4px}
 .main{background:var(--buoy);color:#1E0B02;padding:14px 20px;text-decoration:none}.main:hover{background:#FF7D48}
 .t{margin-right:18px}#say{font-size:15px;min-height:1.6em;overflow-wrap:anywhere}
 .scene{position:relative;min-height:320px;touch-action:pan-y;cursor:ew-resize;user-select:none;background:linear-gradient(#BFDFE3 64%,#5FA9AE 64%);font-family:Morae,sans-serif}
