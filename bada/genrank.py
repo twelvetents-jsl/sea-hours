@@ -42,7 +42,7 @@ def said(text, name):
     k = plain(name)
     for line in (text or '').splitlines():
         line = re.sub(r'\[(.*?)\]\(.*?\)', r'\1', line)
-        line = re.sub(r'\s+', ' ', re.sub(r'^\s*(?:[-•·]|\d+[.)])\s*', '', re.sub(r'[*_#`>|]+', ' ', line))).strip()
+        line = re.sub(r'\s+', ' ', re.sub(r'^\s*(?:[-•·]|\d+[.)])\s*', '', re.sub(r'[_#>|]+', ' ', re.sub(r'[*`]+', '', line)))).strip()   # 굵게 표시는 빈칸 없이 지운다. 「이름: 설명」이 「이름 : 설명」이 되지 않게
         if k and k in plain(line) and len(line) > len(name) + 6:
             return line if len(line) <= 90 else line[:89] + '…'
     return ''

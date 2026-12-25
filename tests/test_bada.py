@@ -24,6 +24,9 @@ class Api(unittest.TestCase):
             self.assertEqual(len(s.log), 1)
     def test_no_key(self):
         with contextlib.redirect_stderr(io.StringIO()): self.assertEqual(fetch.main({}, pathlib.Path('nowhere')), 2)
+    def test_said_as_written(self):
+        self.assertEqual(genrank.said('- **충남 대천해수욕장**: 서해안에서 가장 무난한 해변입니다.', '대천해수욕장'), '충남 대천해수욕장: 서해안에서 가장 무난한 해변입니다.')
+        self.assertEqual(genrank.said('**노가리해변**은 바다 앞에 큰 송전탑이 보입니다.', '노가리해변'), '노가리해변은 바다 앞에 큰 송전탑이 보입니다.')
     def test_digest(self):
         d = genrank.digest(result(genrank.QUESTIONS[0])); self.assertEqual((d['answers'], d['tide']), (9, 1)); self.assertTrue(all(len(b['line']) <= 90 for b in d['beaches']))
 
